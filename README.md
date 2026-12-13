@@ -1,78 +1,83 @@
-# AI Knowledge Assistant — Day 1
+# AI Knowledge Assistant
 
-Basic chat app: React frontend → FastAPI backend → OpenAI API.
-PDF upload + RAG (embeddings, pgvector, semantic search) comes on Day 2.
+A local document question-answering app. Upload a PDF, ask a question, and receive a response grounded in retrieved passages with source references.
 
-## Folder structure
+## Features
 
+- React chat interface with PDF upload and document citations.
+- FastAPI endpoints for health checks, chat, and PDF ingestion.
+- Local text extraction, chunking, sentence-transformer embeddings, and FAISS similarity search.
+- Groq-hosted chat completions through an OpenAI-compatible client.
+- Local vector index and uploaded documents are generated at runtime and excluded from Git.
+
+## Technology
+
+- Frontend: React, Vite, Tailwind CSS
+- Backend: Python, FastAPI, Pydantic
+- Retrieval: `pypdf`, Sentence Transformers, FAISS, NumPy
+- Language model: Groq API
+
+## Requirements
+
+- Python 3.10 or newer
+- Node.js and npm
+- Docker Compose (optional)
+- A Groq API key
+
+## Setup and run
+
+### Backend
+
+From the repository root, create a Python environment, install dependencies, and configure the API key:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+Copy-Item backend/.env.example backend/.env
 ```
-ai-knowledge-assistant/
-├── backend/
-│   ├── main.py          # FastAPI app, /chat and /health routes
-│   ├── models.py         # Pydantic request/response schemas
-│   ├── requirements.txt
-│   ├── .env.example       # copy to .env and add your OpenAI key
-│   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx        # chat UI
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── tailwind.config.js
-│   └── postcss.config.js
-└── docker-compose.yml
-```
 
-## How to run — Option A: without Docker (fastest for testing today)
+Set `GROQ_API_KEY` in `backend/.env`, then start the API:
 
-### 1. Backend
-```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate          # Windows
-pip install -r requirements.txt
-
-copy .env.example .env
-# open .env and paste your real OPENAI_API_KEY
-
+```powershell
+Set-Location backend
 uvicorn main:app --reload --port 8000
 ```
-Check it's alive: open http://localhost:8000/health in your browser — should show `{"status":"ok"}`.
 
-### 2. Frontend (new terminal)
-```bash
-cd frontend
-npm install
+### Frontend
+
+In another terminal:
+
+```powershell
+Set-Location frontend
+npm ci
 npm run dev
 ```
-Open the URL it prints (usually http://localhost:5173) and start chatting.
 
-## How to run — Option B: with Docker (backend only, for now)
-```bash
+Open the local address printed by Vite, usually `http://localhost:5173`. The API listens at `http://localhost:8000`.
+
+### Docker
+
+The Compose file starts the backend only. First create and configure `backend/.env` as above, then run:
+
+```powershell
 docker compose up --build
 ```
-This runs the backend on port 8000. Run the frontend separately with `npm run dev` as above
-(we'll containerize the frontend + add Postgres/pgvector on Day 2).
 
-## Getting an OpenAI API key
-1. Go to https://platform.openai.com/api-keys
-2. Create a key, paste it into `backend/.env` as `OPENAI_API_KEY=sk-...`
-3. Note: this costs a small amount per request (gpt-4o-mini is cheap — fractions of a cent per chat).
-   If you'd rather use Amazon Bedrock instead of OpenAI (per the original tech stack), say so and
-   we'll swap the `main.py` LLM call — the rest of the app stays the same.
+Run the frontend separately with the commands above.
 
-## What to test today (Day 1 checklist)
-- [ ] `/health` returns ok
-- [ ] Chat UI loads in browser
-- [ ] Sending a message gets a real AI response back
-- [ ] Follow-up question shows the AI remembers earlier context (conversation history working)
-- [ ] Try breaking it: empty message, very long message, stopping backend mid-chat (should show the error message in UI, not crash)
+## API
 
-## Day 2 preview
-- PDF upload endpoint (`/upload`) — extract text (PyPDF2 or pdfplumber)
-- Chunk text + generate embeddings (OpenAI embeddings API)
-- Store chunks + embeddings in Postgres with pgvector
-- On `/chat`, do a similarity search over chunks first, inject top matches into the prompt (this is the "RAG" part), return `sources` in the response so the UI can show citations
+- `GET /health` checks backend availability.
+- `POST /upload` accepts a PDF and indexes its text.
+- `POST /chat` accepts a message and optional conversation history, then returns an answer and matching source chunks.
+
+## Project layout
+
+```text
+backend/    FastAPI app, PDF retrieval, and dependencies
+frontend/   React chat interface
+docker-compose.yml
+```
+
+Keep `.env` files private. This project is a development prototype; review uploaded-document handling, access controls, and model output before using it with sensitive material.
